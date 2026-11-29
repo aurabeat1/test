@@ -808,7 +808,8 @@ final class QualityUpgradeController {
         }
         let floor = await cachedFloor(for: song, stats: stats, durationSec: durationSec)
         guard upgrade.adoptUnresolved(song.videoId, uri: playbackURI(for: song), target: target,
-                                      playingMime: mime, playing: floor) else { return .refused }
+                                      playingMime: mime, playing: floor,
+                                      allowLosslessToAtmos: player.sources.atmosAllowed()) else { return .refused }
         return .adopted(floor)
     }
 

@@ -365,7 +365,8 @@ public final class SourceResolver: StreamResolving, @unchecked Sendable {
         guard target.title.nonBlank != nil, target.durationSec != nil, !target.isVideo else { return nil }
         let active = registry.activeForPlayback(request)
         guard let youtube = active.first(where: { $0.kind == .youtube }) else { return nil }
-        let candidates = Self.rankedAbove(youtube.configId, active).filter { $0.configId != servedBy }
+        let allowSameSourceForAtmos = await environment.atmosWanted() && playing?.isDolbyAtmos != true
+        let candidates = Self.rankedAbove(youtube.configId, active).filter { allowSameSourceForAtmos || $0.configId != servedBy }
         guard let (source, chosen) = try await bestAcross(
             candidates, target, request.tier,
             waitForAll: true, strictLength: true, requireSharedArtist: true, provesFirstBytes: true,
@@ -742,6 +743,7 @@ public final class SourceResolver: StreamResolving, @unchecked Sendable {
     /// ``upgradeMinGainKbps`` (160 → 320 clears it; 128 → 192 does not). An unmeasured side is a no.
     public static func worthSwapping(_ candidate: StreamFormat, playing: StreamFormat?) -> Bool {
         if playing?.isDolbyAtmos == true, !candidate.isDolbyAtmos { return false }
+        if playing?.isLossless == true, !candidate.isDolbyAtmos { return false }
         if candidate.isLossless == true || candidate.isDolbyAtmos { return true }
         guard let gained = candidate.kbps, let base = playing?.kbps else { return false }
         return gained - base >= upgradeMinGainKbps

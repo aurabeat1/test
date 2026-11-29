@@ -402,6 +402,8 @@ final class QualityUpgradeLifecycleTests: XCTestCase {
         XCTAssertFalse(QualityUpgrade.worthSwapping(StreamFormat(codec: "flac"), over: atmos))
         XCTAssertTrue(QualityUpgrade.worthSwapping(atmos, over: atmos))
         XCTAssertTrue(QualityUpgrade.worthSwapping(atmos, over: StreamFormat(codec: "opus", kbps: 160)))
+        XCTAssertTrue(QualityUpgrade.worthSwapping(atmos, over: StreamFormat(codec: "flac")))
+        XCTAssertFalse(QualityUpgrade.worthSwapping(StreamFormat(codec: "flac"), over: StreamFormat(codec: "flac")))
     }
 
     func testSameRecordingAllowsTwoSecondsOfRounding() {

@@ -252,6 +252,8 @@ public final class QualityUpgrade: @unchecked Sendable {
         // what the listener chose; this also covers a late answer from a pass started before the
         // Atmos stream landed.
         if playing?.isDolbyAtmos == true && !candidate.isDolbyAtmos { return false }
+        // Already playing lossless stereo: only an immersive (Dolby Atmos) mix is worth swapping to.
+        if playing?.isLossless == true && !candidate.isDolbyAtmos { return false }
         if candidate.isLossless == true || candidate.isDolbyAtmos { return true }
         guard let candidateKbps = candidate.kbps, let playingKbps = playing?.kbps else { return false }
         return candidateKbps - playingKbps >= minimumLossyGainKbps
@@ -444,13 +446,15 @@ public final class QualityUpgrade: @unchecked Sendable {
         uri: String,
         target: Target,
         playingMime: String?,
-        playing: StreamFormat?
+        playing: StreamFormat?,
+        allowLosslessToAtmos: Bool = false
     ) -> Bool {
         guard couldStillUpgrade(mediaId, uri: uri) else { return false }
         // `asked` is set only on the two *verdicts* below, not on adoption: pending keeps
         // couldStillUpgrade off an adopted track for exactly as long as the question is open, and
         // marking it answered before it was asked is what made a skip permanent.
-        if NerdStats.isLosslessMime(playingMime) {
+        let isLossless = NerdStats.isLosslessMime(playingMime)
+        if isLossless && !allowLosslessToAtmos {
             _ = lock.withLock { state.asked.insert(mediaId) }
             // The codec is named because this line is a dead end, and without it a correct verdict
             // can't be told from one reached on the previous track's format.
@@ -465,8 +469,12 @@ public final class QualityUpgrade: @unchecked Sendable {
             _ = lock.withLock { state.asked.insert(mediaId) }
             return false
         }
+        var effectivePlaying = playing
+        if isLossless, effectivePlaying?.isLossless != true {
+            effectivePlaying = StreamFormat(codec: "flac", kbps: playing?.kbps)
+        }
         lock.withLock {
-            state.pending[mediaId] = Pending(target: target, inFlight: nil, playing: playing, servedBy: nil)
+            state.pending[mediaId] = Pending(target: target, inFlight: nil, playing: effectivePlaying, servedBy: nil)
         }
         nerdStats.onLosslessRaceStart(mediaId)
         TrackLog.d(
