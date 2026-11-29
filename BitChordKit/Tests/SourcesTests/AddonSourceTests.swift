@@ -604,6 +604,10 @@ final class AddonSourceTests: XCTestCase {
         server.route("/stream/t1", .json(#"{"url":"https://cdn.test/a.mp4","codec":"eac3-joc","quality":"Dolby Atmos"}"#))
         let stream = try await XCTUnwrapAsync(await source().stream(trackId: "t1", tier: .lossless))
         XCTAssertTrue(stream.format.isDolbyAtmos)
+
+        server.route("/stream/t2", .json(#"{"url":"https://cdn.test/b.mp4","mimeType":"audio/mp4","atmos":true}"#))
+        let stream2 = try await XCTUnwrapAsync(await source().stream(trackId: "t2", tier: .lossless))
+        XCTAssertTrue(stream2.format.isDolbyAtmos)
     }
 
     // MARK: Against what a real addon actually sends

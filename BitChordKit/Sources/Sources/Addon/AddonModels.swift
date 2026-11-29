@@ -194,6 +194,7 @@ struct AddonStream: Decodable, Hashable, Sendable {
     var bitrate: Double?
     var audioMode: String?
     var audioModes: [String]
+    var atmos: Bool?
     /// Why there is no `url`, when the addon bothered to say. Not in the spec, which has failures
     /// answered by status code; a live addon answers `HTTP 200 {"error": "Deezer ARL required — set
     /// it in the setup page"}`, and that second kind is a setting the user can go and fix.
@@ -228,6 +229,7 @@ struct AddonStream: Decodable, Hashable, Sendable {
         bitrate = c.lenientDouble("bitrate")
         audioMode = c.lenientString("audioMode")
         audioModes = c.lenientStrings("audioModes")
+        atmos = c.lenientBool("atmos")
         error = c.lenientString("error")
     }
 
@@ -301,7 +303,7 @@ struct AddonStream: Decodable, Hashable, Sendable {
 
     /// Whether the addon says this is the immersive mix.
     var isDolbyAtmos: Bool {
-        addonAtmosHint.contains(
+        atmos == true || addonAtmosHint.contains(
             in: "\(qualityText) \(audioMode ?? "") \(audioModes.joined(separator: " ")) \(statedCodec ?? "")"
         )
     }

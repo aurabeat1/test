@@ -203,14 +203,14 @@ public final class AddonSource: MusicSource, @unchecked Sendable {
     static func format(of answer: AddonStream, url: String, tierName: String) -> StreamFormat {
         let mimeCodec = answer.mimeType.map { $0.afterLast("/").before(";").trimmingCharacters(in: .whitespaces).lowercased() }
         let codec: String?
-        if let stated = answer.statedCodec, audioCodecs.contains(stated) {
+        if answer.isDolbyAtmos {
+            codec = "eac3-joc"
+        } else if let stated = answer.statedCodec, audioCodecs.contains(stated) {
             codec = stated
         } else if let container = answer.statedContainer, selfDescribingContainers.contains(container) {
             codec = container
         } else if let mimeCodec, audioCodecs.contains(mimeCodec) {
             codec = mimeCodec
-        } else if answer.isDolbyAtmos {
-            codec = "eac3-joc"
         } else if ModuleSource.qualityTier(answer.qualityText) == ModuleSource.lossless {
             codec = "flac"
         } else {
